@@ -81,41 +81,10 @@
                 <button
                     type="button"
                     class="btn btn-primary"
+                    onclick="abrirModalPaciente()"
                 >
                     + Novo registro
                 </button>
-
-            </div>
-
-
-            <div class="crud-tools">
-
-                <div class="search-box">
-
-                    <span>⌕</span>
-
-                    <input
-                        type="search"
-                        placeholder="Pesquisar registro..."
-                    >
-
-                </div>
-
-                <select>
-
-                    <option value="">
-                        Todos os status
-                    </option>
-
-                    <option value="ativo">
-                        Ativo
-                    </option>
-
-                    <option value="inativo">
-                        Inativo
-                    </option>
-
-                </select>
 
             </div>
 
@@ -125,7 +94,6 @@
                 <table>
                     <thead>
                         <tr>
-                            <th>Setor</th>
                             <th>Nome</th>
                             <th>RA</th>
                             <th>Data de Nascimento</th>
@@ -136,11 +104,9 @@
                         </tr>
                     </thead>
 
-                    <tbody>
-
+                    <tbody id="tabelaPacientes">
                         <tr class="empty-row">
-
-                            <td colspan="8">
+                            <td colspan="7">
                                 Nenhum registro encontrado.
                             </td>
 
@@ -152,11 +118,146 @@
 
             </div>
 
-        </section>
+            <div id="pacienteModal" class="modal-overlay">
 
-    </main>
+    <div class="modal-card">
 
-    <script src="js/crud.js"></script>
+        <div class="modal-header">
+
+            <div>
+                <span class="modal-label">Novo cadastro</span>
+                <h2>Cadastrar paciente</h2>
+                <p>Preencha as informações do paciente.</p>
+            </div>
+
+            <button
+                type="button"
+                class="modal-close"
+                onclick="fecharModalPaciente()"
+            >
+                ×
+            </button>
+
+        </div>
+
+        <div class="modal-body">
+
+            <div class="form-grid">
+
+                <div class="form-group full-width">
+                    <label for="hospital">Hospital</label>
+
+                    <select id="hospital">
+                        <option value="">Selecione um hospital</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="ra">RA</label>
+
+                    <input
+                        type="text"
+                        id="ra"
+                        placeholder="Ex: PAC005"
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="nomePaciente">Nome do paciente</label>
+
+                    <input
+                        type="text"
+                        id="nomePaciente"
+                        placeholder="Nome completo"
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="dataNascimento">Data de nascimento</label>
+
+                    <input
+                        type="date"
+                        id="dataNascimento"
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="especialidade">Especialidade</label>
+
+                    <input
+                        type="text"
+                        id="especialidade"
+                        placeholder="Ex: Fisioterapia Respiratória"
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="dataInternacao">Internação hospitalar</label>
+
+                    <input
+                        type="date"
+                        id="dataInternacao"
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="dataInternacaoUci">Internação UCI</label>
+
+                    <input
+                        type="date"
+                        id="dataInternacaoUci"
+                    >
+                </div>
+
+                <div class="form-group full-width">
+                    <label for="hipoteseDiagnostica">
+                        Hipótese diagnóstica
+                    </label>
+
+                    <textarea
+                        id="hipoteseDiagnostica"
+                        placeholder="Descreva a hipótese diagnóstica..."
+                    ></textarea>
+                </div>
+
+            </div>
+
+            <p
+                id="pacienteMessage"
+                class="modal-message"
+            ></p>
+
+        </div>
+
+        <div class="modal-footer">
+
+            <button
+                type="button"
+                class="btn-modal btn-cancelar"
+                onclick="fecharModalPaciente()"
+            >
+                Cancelar
+            </button>
+
+            <button
+                type="button"
+                id="btnCadastrarPaciente"
+                class="btn-modal btn-salvar"
+                onclick="cadastrarPaciente()"
+            >
+                <span class="btn-text">
+                    Cadastrar paciente
+                </span>
+
+                <span class="btn-spinner"></span>
+            </button>
+        </div>
+    </div>
+</div>
+</section>
+</main>
+
+<script src="js/crud.js"></script>
 
 </body>
 

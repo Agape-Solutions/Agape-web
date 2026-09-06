@@ -55,9 +55,6 @@
 
                 </div>
 
-
-                <form>
-
                     <div class="form-group">
 
                         <label for="email">
@@ -96,14 +93,16 @@
                     </div>
 
                     <button
-                        type="submit"
+                        id="loginButton"
+                        onclick="validarUser()"
+                        type="button"
                         class="btn btn-primary"
                     >
-                        Entrar
+                        <span class="btn-text">Entrar</span>
+                        <span class="btn-spinner"></span>
                     </button>
 
-                </form>
-
+                <p id="loginMessage" class="login-message"></p>
 
                 <div class="login-footer">
 
