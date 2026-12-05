@@ -1,0 +1,110 @@
+.kineo-table-wrapper {
+  width: 100%;
+  background-color: var(--color-surface);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xs);
+  overflow: hidden;
+}
+
+.kineo-table-scroll {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.kineo-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+  text-align: left;
+}
+
+.kineo-table thead th {
+  background-color: var(--color-surface-subtle);
+  color: var(--color-text-heading);
+  font-weight: var(--weight-semibold);
+  font-size: var(--text-xs);
+  padding: var(--space-3) var(--space-3);
+  border-bottom: var(--border-width-strong) solid var(--color-border);
+  white-space: nowrap;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+.kineo-table tbody td {
+  padding: var(--space-3) var(--space-3);
+  border-bottom: var(--border-width) solid var(--color-border);
+  color: var(--color-text);
+  vertical-align: middle;
+}
+
+.kineo-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.kineo-table tbody tr.kineo-table__row--clickable {
+  cursor: pointer;
+  transition: background-color var(--transition-fast);
+}
+
+.kineo-table tbody tr.kineo-table__row--clickable:hover {
+  background-color: var(--color-primary-tint);
+}
+
+.kineo-table tbody tr.kineo-table__row--clickable:focus-within {
+  background-color: var(--color-primary-tint);
+}
+
+.kineo-table__sort-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  border: none;
+  background: transparent;
+  padding: 0;
+  font-weight: inherit;
+  color: inherit;
+  min-height: 28px;
+}
+
+.kineo-table__sort-btn:hover {
+  color: var(--color-secondary);
+}
+
+.kineo-table__cards {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .kineo-table-wrapper--responsive-cards .kineo-table-scroll {
+    display: none;
+  }
+
+  .kineo-table-wrapper--responsive-cards .kineo-table__cards {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding: var(--space-3);
+    background-color: var(--color-bg);
+  }
+}
+
+.kineo-table-card {
+  background-color: var(--color-surface);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.kineo-table-card--clickable {
+  cursor: pointer;
+}
+
+.kineo-table-card--clickable:hover {
+  border-color: var(--color-text-heading);
+}

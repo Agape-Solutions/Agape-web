@@ -1,0 +1,56 @@
+.kineo-card {
+  background-color: var(--color-surface);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-5);
+  box-shadow: var(--shadow-xs);
+  transition:
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast),
+    transform var(--transition-fast);
+}
+
+.kineo-card--elevated {
+  box-shadow: var(--shadow-sm);
+}
+
+.kineo-card--tinted {
+  background-color: var(--color-surface-subtle);
+}
+
+.kineo-card--interactive {
+  cursor: pointer;
+}
+
+.kineo-card--interactive:hover {
+  border-color: var(--color-text-heading);
+  box-shadow: var(--shadow-sm);
+}
+
+.kineo-card__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.kineo-card__title {
+  margin: 0;
+  font-size: var(--text-h3);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-heading);
+}
+
+.kineo-card__subtitle {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+}
+
+.kineo-card__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}

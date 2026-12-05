@@ -1,0 +1,136 @@
+:root {
+  /* Paleta Oficial (Planilha Briefing - Paleta de Cores) */
+  --color-deep-blush-pink: #eb6295;
+  --color-watermelon-pink: #fb6f92;
+  --color-carnation-pink: #fd9bc3;
+  --color-wet-asphalt-blue: #34495e;
+  --color-dynasty-green: #009688;
+  --color-emerald-green: #5cdb95;
+  --color-ink-strong: #111822;
+  --color-cream-canvas: #f6f5ec;
+
+  /* Tokens Semânticos */
+  --color-primary: var(--color-deep-blush-pink);
+  --color-primary-hover: var(--color-watermelon-pink);
+  --color-primary-soft: var(--color-carnation-pink);
+  --color-primary-tint: #fdecf3;
+  --color-primary-on: var(--color-ink-strong);
+
+  --color-secondary: var(--color-dynasty-green);
+  --color-secondary-hover: var(--color-emerald-green);
+  --color-secondary-tint: #e3f5f3;
+  --color-secondary-on: var(--color-ink-strong);
+
+  --color-surface-dark: var(--color-wet-asphalt-blue);
+  --color-surface-dark-hover: #2c3e50;
+  --color-surface-dark-on: var(--color-cream-canvas);
+
+  --color-bg: var(--color-cream-canvas);
+  --color-surface: #ffffff;
+  --color-surface-subtle: #faf9f4;
+  --color-surface-muted: #eeede2;
+
+  --color-text: var(--color-ink-strong);
+  --color-text-heading: var(--color-wet-asphalt-blue);
+  --color-text-secondary: #475569;
+  --color-text-muted: #5b6778;
+
+  --color-border: #d5d7cf;
+  --color-border-strong: #9aa5b1;
+
+  /* Semânticas de Estado (WCAG 2.1 AA >= 4.5:1) */
+  --color-success: #00796b;
+  --color-success-bg: #dff7eb;
+  --color-success-border: #5cdb95;
+  --color-success-text: #0d4a3a;
+
+  --color-warning: #8a4b08;
+  --color-warning-bg: #fef4dc;
+  --color-warning-border: #d97706;
+  --color-warning-text: #5f3205;
+
+  --color-error: #b31942;
+  --color-error-bg: #fde8ef;
+  --color-error-border: #eb6295;
+  --color-error-text: #7d102d;
+
+  --color-info: var(--color-wet-asphalt-blue);
+  --color-info-bg: #e9eef4;
+  --color-info-border: #64748b;
+
+  /* Foco Acessível */
+  --focus-ring-color: #34495e;
+  --focus-ring-offset: 2px;
+  --focus-ring: 0 0 0 3px rgba(52, 73, 94, 0.28);
+
+  /* Tipografia */
+  --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --text-h1: 2rem; /* 32px conforme planilha */
+  --text-h1-mobile: 1.625rem; /* 26px responsivo */
+  --text-h2: 1.375rem; /* 22px */
+  --text-h3: 1.0625rem; /* 17px */
+  --text-body: 0.9375rem; /* 15px */
+  --text-sm: 0.875rem; /* 14px */
+  --text-xs: 0.75rem; /* 12px */
+
+  --leading-tight: 1.2; /* 1.2 conforme planilha para H1 */
+  --leading-normal: 1.5;
+  --leading-relaxed: 1.6;
+
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+
+  /* Espaçamento (escala de 4px/8px) */
+  --space-1: 0.25rem; /* 4px */
+  --space-2: 0.5rem; /* 8px */
+  --space-3: 0.75rem; /* 12px */
+  --space-4: 1rem; /* 16px */
+  --space-5: 1.25rem; /* 20px */
+  --space-6: 1.5rem; /* 24px */
+  --space-8: 2rem; /* 32px */
+  --space-10: 2.5rem; /* 40px */
+  --space-12: 3rem; /* 48px */
+
+  /* Raios de borda */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+  --radius-pill: 9999px;
+
+  /* Bordas */
+  --border-width: 1px;
+  --border-width-strong: 2px;
+
+  /* Sombras */
+  --shadow-xs: 0 1px 2px rgba(17, 24, 34, 0.05);
+  --shadow-sm: 0 2px 6px rgba(17, 24, 34, 0.07);
+  --shadow-md: 0 6px 18px rgba(17, 24, 34, 0.09);
+  --shadow-lg: 0 16px 40px rgba(17, 24, 34, 0.16);
+
+  /* Opacidade */
+  --opacity-disabled: 0.55;
+  --opacity-backdrop: 0.52;
+
+  /* Camadas (z-index) */
+  --z-base: 1;
+  --z-sticky: 20;
+  --z-sidebar: 30;
+  --z-dropdown: 40;
+  --z-modal-backdrop: 50;
+  --z-modal: 60;
+  --z-toast: 70;
+
+  /* Layout */
+  --sidebar-width: 248px;
+  --header-height: 68px;
+  --touch-target-min: 44px;
+
+  /* Transições */
+  --transition-fast: 150ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --transition-normal: 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}

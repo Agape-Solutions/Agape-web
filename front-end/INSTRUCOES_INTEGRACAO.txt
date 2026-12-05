@@ -1,0 +1,62 @@
+ÁGAPE SOLUTIONS / KINEO - INSTRUÇÕES DE INTEGRAÇÃO
+
+1. EXIGÊNCIA E ONDE ESTÁ ATENDIDA
+   Site Institucional (front) ... rota /            src/pages/SiteInstitucionalPage.tsx
+   Login (integrado) ............ rota /login       src/services/authService.ts
+   Cadastro (integrado) ......... /hospitais e      src/services/registryApi.ts
+                                  /funcionarios
+   Dashboard (front) ............ rota /dashboard   src/pages/TL02DashboardPage.tsx
+
+2. COMO LIGAR A API
+   a) Na pasta front-end, copie .env.example para .env
+   b) Informe o endereço:  VITE_API_URL=http://localhost:8080/api
+   c) Se os caminhos forem outros, edite ENDPOINTS em src/config/api.ts
+   d) Reinicie:  npm.cmd run dev
+   Sem VITE_API_URL o app usa dados de demonstração.
+
+3. CONTRATO QUE O FRONT ESPERA (compare com a sua API)
+   POST /auth/login
+     envia:   {"email":"...","senha":"..."}
+     recebe:  {"token":"opcional","usuario":{"id":1,"nome":"...","email":"...",
+               "cargo":"SUPERVISOR" ou "FISIOTERAPEUTA","hospitalId":1}}
+              (o usuário também pode vir direto, sem "usuario")
+   POST /auth/logout
+
+   GET /hospitais        -> lista (array simples, sem paginação)
+   POST /hospitais, PUT /hospitais/{id}, DELETE /hospitais/{id}
+     campos: nome, cnpj, cidade, telefone, email, ativo
+     cnpj e telefone são enviados COM máscara.
+
+   GET /funcionarios     -> lista (só é chamado para Supervisor)
+   POST /funcionarios, PUT /funcionarios/{id}, DELETE /funcionarios/{id}
+     campos: nome, email, crefito, telefone, cargo, hospitalId, ativo, senha
+     na atualização, "senha" só é enviada se for preenchida.
+     hospitalId é enviado como texto ("1").
+     a API não deve devolver a senha.
+
+   Erros: código HTTP 4xx/5xx; se houver {"message":"..."}, o texto aparece na tela.
+   Campos com outros nomes: converter em src/services/registryApi.ts (fromApi)
+   e, no login, em src/services/authService.ts.
+
+4. NO BACK-END JAVA (se ainda não estiver feito)
+   - CORS liberando a origem do front (ex.: http://localhost:5173), com
+     credenciais (allowCredentials) e os cabeçalhos Content-Type e Authorization.
+     Com credenciais, a origem não pode ser "*".
+   - Autenticação por cookie de sessão ou token Bearer.
+   - Permissões validadas no servidor (o bloqueio do front não é segurança).
+   - Antes de excluir um hospital, conferir os vínculos.
+
+5. LIMITAÇÕES
+   - Dashboard e pacientes continuam com dados locais de demonstração. Com ids
+     reais de hospital, o Fisioterapeuta pode ver a Dashboard vazia.
+   - Sessão expirada (401) mostra erro, mas não redireciona sozinha ao login:
+     use o botão Sair.
+   - "Cadastro" foi entendido como cadastro de hospitais e funcionários. Não há
+     tela pública de "criar conta".
+
+6. ROTEIRO DE TESTE
+   [ ] npm.cmd ci ; npx.cmd tsc -b ; npm.cmd run lint ; npm.cmd run build
+   [ ] Abrir / (site) e clicar em Entrar
+   [ ] Login válido e inválido
+   [ ] Cadastrar, atualizar e excluir um hospital e um funcionário
+   [ ] Conferir as chamadas na aba Rede (F12) e os registros no banco
