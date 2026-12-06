@@ -1,4 +1,7 @@
-/** TL06: cadastro de hospital (integrado com a API). */
+/**
+ * TL06: cadastro de hospital (integrado com a API).
+ * Com API, o cadastro também pede endereço e unidade, exigidos pelo back-end (só na criação).
+ */
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Alert } from '../components/ui/Alert';
@@ -10,10 +13,21 @@ import { Select } from '../components/ui/Select';
 import { useApp } from '../contexts/AppContext';
 import { useToast } from '../contexts/ToastContext';
 import type { CrudOperationType, HospitalRecord } from '../types/domain';
-import { formatCnpj, formatPhoneBr, isValidCnpjFormat, isValidEmail } from '../utils/clinicalCalculations';
+import { USE_API } from '../config/api';
+import type { HospitalCadastroExtras } from '../services/registryApi';
+import { formatCep, formatCnpj, formatPhoneBr, isValidCnpjFormat, isValidEmail } from '../utils/clinicalCalculations';
 import './pages.css';
 
 const EMPTY = { nome: '', email: '', cnpj: '', telefone: '', cidade: '', ativo: true };
+const EMPTY_EXTRAS: HospitalCadastroExtras = {
+  cep: '',
+  logradouro: '',
+  numero: '',
+  complemento: '',
+  bairro: '',
+  estado: '',
+  nomeUnidade: '',
+};
 const pick = (h?: HospitalRecord) =>
   h ? { nome: h.nome, email: h.email, cnpj: h.cnpj, telefone: h.telefone, cidade: h.cidade, ativo: h.ativo } : EMPTY;
 
@@ -24,6 +38,7 @@ export function TL06CadastroHospitalModal({ initialId, onClose }: { initialId?: 
   const [op, setOp] = useState<CrudOperationType>(initialId ? 'Atualizar' : 'Cadastrar');
   const [id, setId] = useState(initialId ?? '');
   const [form, setForm] = useState(() => pick(hospitais.find((h) => h.id === initialId)));
+  const [extras, setExtras] = useState<HospitalCadastroExtras>(EMPTY_EXTRAS);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -32,9 +47,12 @@ export function TL06CadastroHospitalModal({ initialId, onClose }: { initialId?: 
     setOp(nextOp);
     setId(nextId);
     setForm(pick(hospitais.find((h) => h.id === nextId)));
+    setExtras(EMPTY_EXTRAS);
     setErrors({});
     setFormError('');
   };
+
+  const needsExtras = USE_API && op === 'Cadastrar';
 
   const validate = () => {
     const next: Record<string, string> = {};
@@ -47,6 +65,15 @@ export function TL06CadastroHospitalModal({ initialId, onClose }: { initialId?: 
         next.cnpj = 'Já existe um hospital com este CNPJ.';
       if (![10, 11].includes(form.telefone.replace(/\D/g, '').length)) next.telefone = 'Informe DDD e número.';
       if (!form.cidade.trim()) next.cidade = 'Informe a cidade.';
+      if (needsExtras) {
+        // Limites e obrigatoriedade iguais aos do back-end (EnderecoRequest / UnidadeCadastroRequest).
+        if (extras.cep.replace(/\D/g, '').length !== 8) next.cep = 'Informe o CEP com 8 dígitos.';
+        if (!extras.logradouro.trim()) next.logradouro = 'Informe o logradouro.';
+        if (!extras.numero.trim()) next.numero = 'Informe o número.';
+        if (!extras.bairro.trim()) next.bairro = 'Informe o bairro.';
+        if (!/^[A-Za-z]{2}$/.test(extras.estado)) next.estado = 'Use a sigla do estado (ex.: SP).';
+        if (!extras.nomeUnidade.trim()) next.nomeUnidade = 'Informe o nome da unidade.';
+      }
     }
     setErrors(next);
     return Object.keys(next).length === 0;
@@ -67,7 +94,7 @@ export function TL06CadastroHospitalModal({ initialId, onClose }: { initialId?: 
     await new Promise((resolve) => window.setTimeout(resolve, 400));
     try {
       if (op === 'Excluir') await removeHospital(id);
-      else await saveHospital(form, op === 'Atualizar' ? id : undefined);
+      else await saveHospital(form, op === 'Atualizar' ? id : undefined, needsExtras ? extras : undefined);
       notify({ tone: 'success', title: `${op}: hospital salvo com sucesso` });
       onClose();
     } catch (err) {
@@ -85,6 +112,21 @@ export function TL06CadastroHospitalModal({ initialId, onClose }: { initialId?: 
       error={errors[key]}
       disabled={op === 'Excluir'}
       onChange={(e) => setForm((f) => ({ ...f, [key]: mask ? mask(e.target.value) : e.target.value }))}
+    />
+  );
+
+  const extraField = (
+    key: keyof HospitalCadastroExtras,
+    label: string,
+    required: boolean,
+    mask?: (v: string) => string
+  ) => (
+    <Input
+      label={label}
+      required={required}
+      value={extras[key]}
+      error={errors[key]}
+      onChange={(e) => setExtras((x) => ({ ...x, [key]: mask ? mask(e.target.value) : e.target.value }))}
     />
   );
 
@@ -118,6 +160,18 @@ export function TL06CadastroHospitalModal({ initialId, onClose }: { initialId?: 
           {field('telefone', 'Telefone', formatPhoneBr)}
           {field('cidade', 'Cidade')}
         </div>
+        {needsExtras && (
+          <fieldset className="pg-grid" style={{ border: 0, padding: 0, margin: 0 }}>
+            <legend><strong>Endereço e unidade</strong></legend>
+            {extraField('nomeUnidade', 'Nome da unidade', true)}
+            {extraField('cep', 'CEP', true, formatCep)}
+            {extraField('logradouro', 'Logradouro', true)}
+            {extraField('numero', 'Número', true)}
+            {extraField('complemento', 'Complemento', false)}
+            {extraField('bairro', 'Bairro', true)}
+            {extraField('estado', 'Estado (UF)', true, (v) => v.replace(/[^A-Za-z]/g, '').slice(0, 2).toUpperCase())}
+          </fieldset>
+        )}
         <Checkbox label="Ativo" checked={form.ativo} disabled={op === 'Excluir'} onChange={(e) => setForm((f) => ({ ...f, ativo: e.target.checked }))} />
         <div className="pg-actions">
           <Button variant="outline" onClick={onClose}>Cancelar</Button>

@@ -1,62 +1,34 @@
-ÁGAPE SOLUTIONS / KINEO - INSTRUÇÕES DE INTEGRAÇÃO
+INTEGRAÇÃO FRONT x BACK-END (Spring Boot) - LOGIN E HOSPITAIS
 
-1. EXIGÊNCIA E ONDE ESTÁ ATENDIDA
-   Site Institucional (front) ... rota /            src/pages/SiteInstitucionalPage.tsx
-   Login (integrado) ............ rota /login       src/services/authService.ts
-   Cadastro (integrado) ......... /hospitais e      src/services/registryApi.ts
-                                  /funcionarios
-   Dashboard (front) ............ rota /dashboard   src/pages/TL02DashboardPage.tsx
+COMO RODAR
+1) Suba o back-end (porta 8080) com o MySQL.
+2) Neste front: o arquivo .env já está pronto (VITE_API_URL=/api).
+   npm.cmd ci   e depois   npm.cmd run dev
+3) Entre com o usuário supervisora do banco (data.sql). Hoje: maria.silva@agape.test
+   (a senha é a definida no seu data.sql/hash).
+Para voltar ao modo demonstração, deixe VITE_API_URL vazio e reinicie o npm run dev.
 
-2. COMO LIGAR A API
-   a) Na pasta front-end, copie .env.example para .env
-   b) Informe o endereço:  VITE_API_URL=http://localhost:8080/api
-   c) Se os caminhos forem outros, edite ENDPOINTS em src/config/api.ts
-   d) Reinicie:  npm.cmd run dev
-   Sem VITE_API_URL o app usa dados de demonstração.
+POR QUE /api (PROXY)
+O back-end não tem CORS configurado e não foi alterado. O navegador chama /api e o
+Vite repassa para http://localhost:8080 (vite.config.ts). Se o back-end rodar em outro
+endereço, mude VITE_PROXY_TARGET no .env. O proxy só existe no npm run dev; em produção
+é preciso um proxy reverso (Nginx etc.) ou CORS no back-end.
 
-3. CONTRATO QUE O FRONT ESPERA (compare com a sua API)
-   POST /auth/login
-     envia:   {"email":"...","senha":"..."}
-     recebe:  {"token":"opcional","usuario":{"id":1,"nome":"...","email":"...",
-               "cargo":"SUPERVISOR" ou "FISIOTERAPEUTA","hospitalId":1}}
-              (o usuário também pode vir direto, sem "usuario")
-   POST /auth/logout
+CONTRATO USADO
+POST /supervisoras/login  {email, senha} -> {email, nome, token}
+  token JWT enviado depois em Authorization: Bearer. Dura 1 h (jwt.validity);
+  ao expirar (401) o front volta ao login.
+GET/POST /hospitais, PUT/DELETE /hospitais/{id}
+  Front "nome" <-> API "nomeHospital". CNPJ e telefone vão com máscara.
+  O POST exige endereco e unidade (o back-end recusa sem eles), por isso o modal de
+  cadastro tem a seção "Endereço e unidade": nome da unidade, CEP, logradouro, número,
+  complemento, bairro e UF. A cidade do hospital é reaproveitada.
+  O PUT não aceita endereço/unidade, então a edição não mostra esses campos.
 
-   GET /hospitais        -> lista (array simples, sem paginação)
-   POST /hospitais, PUT /hospitais/{id}, DELETE /hospitais/{id}
-     campos: nome, cnpj, cidade, telefone, email, ativo
-     cnpj e telefone são enviados COM máscara.
-
-   GET /funcionarios     -> lista (só é chamado para Supervisor)
-   POST /funcionarios, PUT /funcionarios/{id}, DELETE /funcionarios/{id}
-     campos: nome, email, crefito, telefone, cargo, hospitalId, ativo, senha
-     na atualização, "senha" só é enviada se for preenchida.
-     hospitalId é enviado como texto ("1").
-     a API não deve devolver a senha.
-
-   Erros: código HTTP 4xx/5xx; se houver {"message":"..."}, o texto aparece na tela.
-   Campos com outros nomes: converter em src/services/registryApi.ts (fromApi)
-   e, no login, em src/services/authService.ts.
-
-4. NO BACK-END JAVA (se ainda não estiver feito)
-   - CORS liberando a origem do front (ex.: http://localhost:5173), com
-     credenciais (allowCredentials) e os cabeçalhos Content-Type e Authorization.
-     Com credenciais, a origem não pode ser "*".
-   - Autenticação por cookie de sessão ou token Bearer.
-   - Permissões validadas no servidor (o bloqueio do front não é segurança).
-   - Antes de excluir um hospital, conferir os vínculos.
-
-5. LIMITAÇÕES
-   - Dashboard e pacientes continuam com dados locais de demonstração. Com ids
-     reais de hospital, o Fisioterapeuta pode ver a Dashboard vazia.
-   - Sessão expirada (401) mostra erro, mas não redireciona sozinha ao login:
-     use o botão Sair.
-   - "Cadastro" foi entendido como cadastro de hospitais e funcionários. Não há
-     tela pública de "criar conta".
-
-6. ROTEIRO DE TESTE
-   [ ] npm.cmd ci ; npx.cmd tsc -b ; npm.cmd run lint ; npm.cmd run build
-   [ ] Abrir / (site) e clicar em Entrar
-   [ ] Login válido e inválido
-   [ ] Cadastrar, atualizar e excluir um hospital e um funcionário
-   [ ] Conferir as chamadas na aba Rede (F12) e os registros no banco
+LIMITAÇÕES
+- A API só autentica supervisoras (POST /supervisoras/login). Fisioterapeuta não
+  consegue entrar no modo integrado até existir um login para ele.
+- Funcionários, pacientes e dashboard continuam com dados locais de demonstração
+  (a tela de funcionários escolhe hospitais da API, mas salva só no navegador).
+- Excluir hospital que tenha unidade pode ser recusado pelo banco (erro 409).
+- Não consegui executar o back-end Java neste ambiente (sem rede para o Maven).

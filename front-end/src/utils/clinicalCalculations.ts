@@ -248,6 +248,11 @@ export function isValidCnpjFormat(cnpj: string): boolean {
   return Number(digits[12]) === d1 && Number(digits[13]) === d2;
 }
 
+export function formatCep(raw: string): string {
+  const digits = raw.replace(/\D/g, '').slice(0, 8);
+  return digits.replace(/^(\d{5})(\d)/, '$1-$2');
+}
+
 export function formatPhoneBr(raw: string): string {
   const digits = raw.replace(/\D/g, '').slice(0, 11);
   if (digits.length <= 10) {

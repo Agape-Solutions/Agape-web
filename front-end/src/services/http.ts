@@ -1,5 +1,5 @@
-/** Cliente HTTP único: JSON, cookies de sessão, token Bearer opcional e erros em português. */
-import { API_URL } from '../config/api';
+/** Cliente HTTP único: JSON, token JWT (Bearer) e mensagens de erro em português. */
+import { API_URL, ENDPOINTS } from '../config/api';
 
 const TOKEN_KEY = 'kineo_token';
 
@@ -7,14 +7,20 @@ export const setToken = (token?: string) => {
   if (token) sessionStorage.setItem(TOKEN_KEY, token);
   else sessionStorage.removeItem(TOKEN_KEY);
 };
+export const getToken = () => sessionStorage.getItem(TOKEN_KEY);
+
+// Chamado quando o servidor recusa o token (expirado ou inválido): o AppContext encerra a sessão.
+let onUnauthorized: (() => void) | undefined;
+export const setUnauthorizedHandler = (handler?: () => void) => {
+  onUnauthorized = handler;
+};
 
 export async function request<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
-  const token = sessionStorage.getItem(TOKEN_KEY);
+  const token = getToken();
   let response: Response;
   try {
     response = await fetch(`${API_URL}${path}`, {
       method,
-      credentials: 'include', // envia o cookie de sessão (exige CORS com credenciais no Java)
       headers: {
         Accept: 'application/json',
         ...(body ? { 'Content-Type': 'application/json' } : {}),
@@ -23,7 +29,7 @@ export async function request<T>(path: string, method = 'GET', body?: unknown): 
       body: body ? JSON.stringify(body) : undefined,
     });
   } catch {
-    throw new Error('Não foi possível conectar ao servidor. Tente novamente.');
+    throw new Error('Não foi possível conectar ao servidor. Verifique se a API está em execução.');
   }
 
   const text = await response.text();
@@ -31,16 +37,18 @@ export async function request<T>(path: string, method = 'GET', body?: unknown): 
   try {
     data = text ? JSON.parse(text) : undefined;
   } catch {
-    data = undefined; // resposta sem JSON (ex.: texto simples)
+    data = undefined; // resposta sem JSON
   }
 
   if (!response.ok) {
-    const message = (data as { message?: string } | undefined)?.message;
+    if (response.status === 401 && path !== ENDPOINTS.login) {
+      onUnauthorized?.(); // sessão expirada (o token do back-end dura 1 hora por padrão)
+      throw new Error('Sua sessão expirou. Entre novamente.');
+    }
+    // O Spring devolve {"message": ...} (erros do servidor) ou {"erro": ...} (validação e duplicidade).
+    const body = data as { message?: string; erro?: string } | undefined;
     throw new Error(
-      message ??
-        (response.status === 401
-          ? 'E-mail, senha ou sessão inválidos.'
-          : `O servidor recusou a operação (código ${response.status}).`),
+      body?.message ?? body?.erro ?? `O servidor recusou a operação (código ${response.status}).`,
     );
   }
   return data as T;

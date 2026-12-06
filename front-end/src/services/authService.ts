@@ -1,6 +1,6 @@
 /** Autenticação: API quando configurada, ou simulação local. */
 import { ENDPOINTS, USE_API } from '../config/api';
-import { request, setToken } from './http';
+import { getToken, request, setToken } from './http';
 import type { AuthUser, FuncionarioRecord } from '../types/domain';
 
 const SESSION_COOKIE_NAME = 'kineo_session';
@@ -30,7 +30,8 @@ export function hasSessionCookie(): boolean {
 
 export function getPersistedUser(): AuthUser | null {
   try {
-    if (!hasSessionCookie()) {
+    // Com API, sem token (aba nova ou token descartado) não há sessão válida.
+    if (!hasSessionCookie() || (USE_API && !getToken())) {
       localStorage.removeItem(SESSION_STORAGE_KEY);
       return null;
     }
@@ -47,22 +48,22 @@ export async function authenticateUser(
   password: string,
   funcionarios: FuncionarioRecord[]
 ): Promise<AuthUser> {
-  // LOGIN INTEGRADO: usado quando VITE_API_URL está definida.
+  // LOGIN INTEGRADO: POST /supervisoras/login -> { email, nome, token }.
+  // O back-end só autentica supervisoras, então o cargo é sempre SUPERVISOR.
   if (USE_API) {
-    // Resposta esperada: { token?, usuario: {...} } ou o próprio usuário.
-    const data = await request<{ token?: string; usuario?: AuthUser } & AuthUser>(
+    const data = await request<{ email: string; nome: string; token: string }>(
       ENDPOINTS.login,
       'POST',
       { email: email.trim(), senha: password },
     );
-    const found = data?.usuario ?? data;
-    if (!found?.email || (found.cargo !== 'SUPERVISOR' && found.cargo !== 'FISIOTERAPEUTA')) {
-      throw new Error('Resposta de login inesperada. Confira o contrato da API.');
+    if (!data?.token || !data.email) {
+      throw new Error('Resposta de login inesperada do servidor.');
     }
     const apiUser: AuthUser = {
-      ...found,
-      id: String(found.id),
-      hospitalId: found.hospitalId == null ? undefined : String(found.hospitalId),
+      id: data.email, // a API não devolve id; o e-mail é único
+      nome: data.nome,
+      email: data.email,
+      cargo: 'SUPERVISOR',
     };
     setToken(data.token);
     writeSessionCookie(`${apiUser.id}:${apiUser.cargo}`);
@@ -117,11 +118,8 @@ export async function authenticateUser(
 }
 
 export function logoutUser(): void {
-  if (USE_API) {
-    // Dispara o logout no servidor sem bloquear a saída do usuário.
-    void request(ENDPOINTS.logout, 'POST').catch(() => undefined);
-    setToken();
-  }
+  // O back-end é stateless (JWT): sair = descartar o token no navegador.
+  setToken();
   clearSessionCookie();
   localStorage.removeItem(SESSION_STORAGE_KEY);
 }

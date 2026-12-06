@@ -21,8 +21,10 @@ import {
   logoutUser,
 } from '../services/authService';
 import { kineoService } from '../services/kineoService';
-import { createRegistryApi } from '../services/registryApi';
-import { ENDPOINTS, USE_API } from '../config/api';
+import { hospitaisApi } from '../services/registryApi';
+import type { HospitalCadastroExtras } from '../services/registryApi';
+import { setUnauthorizedHandler } from '../services/http';
+import { USE_API } from '../config/api';
 import { useToast } from './ToastContext';
 
 interface AppContextValue {
@@ -36,7 +38,8 @@ interface AppContextValue {
   logout: () => void;
   saveHospital: (
     payload: Omit<HospitalRecord, 'id' | 'criadoEm'>,
-    existingId?: string
+    existingId?: string,
+    extras?: HospitalCadastroExtras
   ) => Promise<void>;
   removeHospital: (id: string) => Promise<void>;
   saveFuncionario: (
@@ -70,8 +73,6 @@ interface AppContextValue {
   resetDemo: () => void;
 }
 
-const api = createRegistryApi(ENDPOINTS);
-
 const AppContext = createContext<AppContextValue | null>(null);
 
 export function AppProvider({ children }: { children: ReactNode }) {
@@ -80,7 +81,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     USE_API ? [] : kineoService.listHospitais()
   );
   const [funcionarios, setFuncionarios] = useState<FuncionarioRecord[]>(() =>
-    USE_API ? [] : kineoService.listFuncionarios()
+    kineoService.listFuncionarios() // funcionários ainda não integrados: seguem locais
   );
   const [pacientesAll, setPacientesAll] = useState<PacienteRecord[]>(() =>
     kineoService.listPacientes()
@@ -112,28 +113,44 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setUser(null);
   }, []);
 
-  // Com API, as listas vêm do servidor após o login.
+  // Com API, a lista de hospitais vem do servidor depois do login.
   const { notify } = useToast();
+  const loadHospitais = useCallback(
+    () =>
+      hospitaisApi.list().then(setHospitais).catch((e: Error) =>
+        notify({ tone: 'error', title: 'Falha ao carregar hospitais', description: e.message })
+      ),
+    [notify]
+  );
   useEffect(() => {
-    if (!USE_API || !user) return;
-    const onError = (e: Error) =>
-      notify({ tone: 'error', title: 'Falha ao carregar cadastros', description: e.message });
-    api.hospitais.list().then(setHospitais).catch(onError);
-    // A lista de funcionários é exclusiva do Supervisor (RF02).
-    if (user.cargo === 'SUPERVISOR') {
-      api.funcionarios.list().then(setFuncionarios).catch(onError);
-    }
-  }, [user, notify]);
+    if (USE_API && user) void loadHospitais();
+  }, [user, loadHospitais]);
+
+  // Token expirado/recusado (HTTP 401): encerra a sessão e volta ao login.
+  useEffect(() => {
+    if (!USE_API) return;
+    setUnauthorizedHandler(() => {
+      logoutUser();
+      window.location.assign('/login');
+    });
+    return () => setUnauthorizedHandler();
+  }, []);
 
   // Cadastrar/atualizar: grava na API e recarrega a lista; erros sobem para o formulário.
   const saveHospital = useCallback(
-    async (payload: Omit<HospitalRecord, 'id' | 'criadoEm'>, existingId?: string) => {
+    async (
+      payload: Omit<HospitalRecord, 'id' | 'criadoEm'>,
+      existingId?: string,
+      extras?: HospitalCadastroExtras
+    ) => {
       if (!USE_API) {
         setHospitais(kineoService.upsertHospital(payload, existingId));
         return;
       }
-      await api.hospitais.save(payload, existingId);
-      setHospitais(await api.hospitais.list());
+      if (existingId) await hospitaisApi.update(existingId, payload);
+      else if (extras) await hospitaisApi.create(payload, extras);
+      else throw new Error('Informe o endereço e a unidade do hospital.');
+      setHospitais(await hospitaisApi.list());
     },
     []
   );
@@ -143,30 +160,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setHospitais(kineoService.deleteHospital(id));
       return;
     }
-    await api.hospitais.remove(id);
-    setHospitais(await api.hospitais.list());
+    await hospitaisApi.remove(id);
+    setHospitais(await hospitaisApi.list());
   }, []);
 
-  // Cadastrar/atualizar: grava na API e recarrega a lista; erros sobem para o formulário.
+  // Funcionários: ainda sem integração (local).
   const saveFuncionario = useCallback(
     async (payload: Omit<FuncionarioRecord, 'id' | 'criadoEm'>, existingId?: string) => {
-      if (!USE_API) {
-        setFuncionarios(kineoService.upsertFuncionario(payload, existingId));
-        return;
-      }
-      await api.funcionarios.save(payload, existingId);
-      setFuncionarios(await api.funcionarios.list());
+      setFuncionarios(kineoService.upsertFuncionario(payload, existingId));
     },
     []
   );
 
   const removeFuncionario = useCallback(async (id: string) => {
-    if (!USE_API) {
-      setFuncionarios(kineoService.deleteFuncionario(id));
-      return;
-    }
-    await api.funcionarios.remove(id);
-    setFuncionarios(await api.funcionarios.list());
+    setFuncionarios(kineoService.deleteFuncionario(id));
   }, []);
 
   const savePaciente = useCallback(
@@ -190,9 +197,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   );
 
   const resetDemo = useCallback(() => {
-    if (USE_API) return; // não sobrescreve dados do servidor
     const fresh = kineoService.resetDemoData();
-    setHospitais(fresh.hospitais);
+    if (!USE_API) setHospitais(fresh.hospitais); // com API, hospitais vêm do servidor
     setFuncionarios(fresh.funcionarios);
     setPacientesAll(fresh.pacientes);
   }, []);
